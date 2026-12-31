@@ -40,6 +40,10 @@ sealed class MqttSink : IMetricsSink
     bool _cleanupDone;
     int _cycles;
 
+    // Adapters whose retained ip/mac topics were cleared because the addresses
+    // are turned off.
+    readonly HashSet<string> _addressesCleared = new();
+
     // Reconnect backoff: while the broker is unreachable, attempts are spaced
     // 5 s, 10 s, 20 s ... up to 60 s apart, and only the first failure is logged.
     DateTime _nextConnectAttempt = DateTime.MinValue;
@@ -80,7 +84,7 @@ sealed class MqttSink : IMetricsSink
             return Task.CompletedTask;
         if (Notification.Parse(message.ConvertPayloadToString(), "Home Assistant") is { } n)
         {
-            _log($"Notification received: {n.Title}");
+            _log("Notification received.");
             _notify(n);
         }
         return Task.CompletedTask;
@@ -369,6 +373,20 @@ sealed class MqttSink : IMetricsSink
                 AddFloat(messages, $"{prefix}/down", a.DownloadKbps);
                 if (!string.IsNullOrEmpty(a.IpAddress)) messages.Add(($"{prefix}/ip",  a.IpAddress));
                 if (!string.IsNullOrEmpty(a.Mac))       messages.Add(($"{prefix}/mac", a.Mac));
+            }
+        }
+
+        // Addresses turned off: remove the values the broker still retains,
+        // once per adapter.
+        foreach (var a in m.Network ?? [])
+        {
+            if (a.IpAddress != null || a.Mac != null)
+                _addressesCleared.Remove(a.Id);
+            else if (!_addressesCleared.Contains(a.Id))
+            {
+                await ClearRetainedAsync($"{baseTopic}/net/{a.Id}/ip", ct);
+                await ClearRetainedAsync($"{baseTopic}/net/{a.Id}/mac", ct);
+                _addressesCleared.Add(a.Id);
             }
         }
 

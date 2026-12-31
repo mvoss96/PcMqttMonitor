@@ -3,6 +3,19 @@
 User-facing changes per release. The release workflow publishes the matching
 section as the GitHub release notes — every tagged version needs a section here.
 
+## v2.17.0 — 2026-12-31
+
+- **MQTT password encrypted**: `config.json` no longer contains the password
+  in plain text. It is encrypted with Windows DPAPI and can only be read by
+  the Windows account that runs the app. An existing password is encrypted
+  automatically at the first start; nothing has to be entered again.
+- **IP and MAC address can be turned off** on the Sensors page. The values
+  kept by the MQTT broker are removed too, and Home Assistant no longer gets
+  the MAC address. On by default, as before.
+- Uninstalling now also removes the settings and log files. Upgrades keep them.
+- The log no longer contains the titles of received notifications.
+- New [privacy policy](https://github.com/mvoss96/PcMqttMonitor/blob/main/PRIVACY.md).
+
 ## v2.16.1 — 2026-11-17
 
 - New installations show CPU, GPU and RAM load as three bars in the tray

@@ -84,7 +84,10 @@ git tag v1.x.y && git push origin main --tags
   on any screen size
 - `tests/PcMqttMonitor.Tests/` — xUnit tests; the app grants `InternalsVisibleTo`
 - `Config.cs` — JSON config in sections: `general`, `mqtt`, `udp`, `tcp`, `sensors`
-  (v2 schema, breaking vs. 1.x — no migration by design)
+  (v2 schema; 1.x files are not migrated). `PasswordProtection` encrypts the
+  MQTT password in the file with DPAPI (`dpapi:` prefix); plain text is accepted and encrypted on load
+- `PRIVACY.md` — privacy policy, linked from the winget manifest (`PrivacyUrl`); update it when
+  the app sends, stores or logs something new
 - `UpdateChecker.cs` — daily GitHub-releases check, notify-only (tray balloon + menu item)
 - `app.ico` — application icon (16/32/48/256px signal bars design)
 - `app.manifest` — requires `requireAdministrator` (needed for LHM hardware access);
@@ -94,6 +97,7 @@ git tag v1.x.y && git push origin main --tags
 
 ## Key Decisions
 
+- **Existing installations must keep working**: the app is public. A change to `config.json`, stored data or defaults has to migrate existing settings automatically, without the user entering anything again.
 - **Config location**: next to the exe (`AppContext.BaseDirectory`) — also under Program Files, which works because the app always runs elevated. Survives `dotnet build` and installer upgrades; only lost on `dotnet clean`.
 - **Install location**: `C:\Program Files\PcMqttMonitor` (`{autopf}`, `UsePreviousAppDir=no`). Not LocalAppData — an exe that runs elevated must not be writable by non-admin processes.
 - **Elevation is genuinely required**: without admin, LHM cannot load its Ring0 driver — CPU temp and package power silently read 0 and voltages show VID defaults instead of measurements (verified empirically). GPU (NVAPI), RAM, drives and network work unelevated, but CPU metrics are core functionality.

@@ -33,7 +33,7 @@ static class HaDiscovery
     public static string Fingerprint(MetricsSnapshot m, bool notify) =>
         notify + "|" + string.Join(",", MetricTable.All.Where(d => d.Get(m) != null).Select(d => d.Id))
         + "|" + string.Join(",", m.Drives?.Select(d => d.Name) ?? [])
-        + "|" + string.Join(",", m.Network?.Select(a => $"{a.Name}:{a.UploadKbps != null}:{a.DownloadKbps != null}") ?? [])
+        + "|" + string.Join(",", m.Network?.Select(a => $"{a.Name}:{a.UploadKbps != null}:{a.DownloadKbps != null}:{a.Mac != null}") ?? [])
         + "|" + string.Join(",", m.Fans?.Select(f => f.Id) ?? [])
         + "|" + (m.Battery?.OnAcPower != null);
 
@@ -76,7 +76,8 @@ static class HaDiscovery
         // "cns" (connections) with the active NIC's MAC lets HA merge this device
         // with entries other integrations register under the same MAC (router
         // presence tracker, Wake-on-LAN) — one device page instead of several.
-        if (PrimaryMac(brokerHost, brokerPort) is { } mac)
+        // Only when the snapshot has MAC addresses: they can be turned off.
+        if (HasMac(metrics) && PrimaryMac(brokerHost, brokerPort) is { } mac)
             dev["cns"] = new[] { new[] { "mac", mac } };
 
         var cmps = BuildComponents(metrics, notify, baseTopic);
@@ -109,6 +110,8 @@ static class HaDiscovery
         await PublishRetainedAsync(client, ConfigTopic(host),
             JsonSerializer.Serialize(Payload()), cancellationToken);
     }
+
+    internal static bool HasMac(MetricsSnapshot m) => m.Network?.Any(a => a.Mac != null) == true;
 
     // MAC of the NIC that carries the broker connection, "aa:bb:cc:dd:ee:ff"
     // (HA's registry format). Connecting a UDP socket sends no packets but makes
