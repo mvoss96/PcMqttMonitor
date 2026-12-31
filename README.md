@@ -51,7 +51,7 @@ Download the latest `PcMqttMonitorSetup-x.y.z.exe` from the [releases page](http
 
 - installs to `C:\Program Files\PcMqttMonitor`
 - optionally registers autostart at logon (via Task Scheduler, elevated)
-- preserves your `config.json` across upgrades
+- preserves your `config.json` across upgrades; uninstalling removes it together with the logs
 - downloads the .NET 10 Desktop Runtime from Microsoft if it is not installed yet
 
 **Windows on ARM** (e.g. Snapdragon laptops): the app runs under Windows' x64 emulation with fewer sensors. CPU load, RAM, drives, network, uptime and idle time work, as do all outputs and notifications; CPU temperature/power and GPU values are not available, because LibreHardwareMonitor does not support these chips.
@@ -84,7 +84,7 @@ Changes are saved via the floating save panel and apply immediately. Settings ar
 }
 ```
 
-Note: the MQTT password is stored in plain text. The file lives in Program Files (writable only with admin rights, readable by local users) — fine for a trusted LAN setup, but keep it in mind.
+The MQTT password is encrypted with Windows DPAPI: only the Windows account that runs the app can read it, so it has to be entered again after copying the file to another PC or account. A password written into the file by hand is encrypted at the next start.
 
 ## MQTT topics
 
@@ -170,7 +170,7 @@ for line in s.makefile():
     print(json.loads(line)["Cpu"]["TempC"])
 ```
 
-The TCP server listens on **all interfaces without authentication** — anyone who can reach the port can read the metrics (including IP and MAC addresses). Only enable it on networks you trust.
+The TCP server listens on **all interfaces without authentication** — anyone who can reach the port can read the metrics (including IP and MAC addresses, unless turned off on the Sensors page). Only enable it on networks you trust.
 
 UDP is fire-and-forget. With many drives, fans or adapters a snapshot can exceed ~1470 bytes and is then sent as a fragmented datagram, which ESP-IDF/lwIP drops by default (IP reassembly is off) — use TCP or serial for microcontrollers in that case. TCP clients that stop reading are dropped after a short write timeout so they can never stall publishing. The serial sink reopens the port automatically when the device is re-plugged — on a microcontroller, just read lines and `deserializeJson` each one (at 115200 baud a ~800-byte snapshot takes ~70 ms, fine for 1-second intervals).
 
@@ -187,6 +187,10 @@ dotnet publish PcMqttMonitor.csproj -c Release -r win-x64 -p:PublishSingleFile=t
 ```
 
 Run with `--console` to see log output in the launching terminal.
+
+## Privacy
+
+No telemetry: sensor data goes only to the outputs you set up. Details in the [privacy policy](PRIVACY.md).
 
 ## License
 

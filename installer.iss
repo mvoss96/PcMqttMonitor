@@ -1,5 +1,5 @@
 #define MyAppName "PC MQTT Monitor"
-#define MyAppVersion "2.16.1"
+#define MyAppVersion "2.17.0"
 #define MyAppPublisher "mvoss"
 #define MyAppExeName "PcMqttMonitor.exe"
 #define MyAppTaskName "PcMqttMonitor"
@@ -95,6 +95,19 @@ Filename: "schtasks.exe"; \
   Parameters: "/Delete /F /TN ""{#MyAppTaskName}"""; \
   Flags: runhidden; \
   RunOnceId: "RemoveTask"
+
+[UninstallDelete]
+; Files the app writes next to its exe: settings with the MQTT password, logs
+; and the discovery cache. Upgrades do not run the uninstaller and keep them.
+Type: files; Name: "{app}\config.json"
+Type: files; Name: "{app}\config.json.bad"
+Type: files; Name: "{app}\config.json.tmp"
+Type: files; Name: "{app}\app.log"
+Type: files; Name: "{app}\app.log.bak"
+Type: files; Name: "{app}\crash.log"
+Type: files; Name: "{app}\discovery-cache.json"
+Type: files; Name: "{app}\discovery-cache.json.tmp"
+Type: dirifempty; Name: "{app}"
 
 [CustomMessages]
 english.RuntimeDownload=Downloading the .NET 10 Desktop Runtime

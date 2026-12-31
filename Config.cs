@@ -1,4 +1,6 @@
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 // Loads runtime configuration from JSON (config.json next to the exe).
@@ -36,13 +38,26 @@ static class ConfigLoader
         if (config.General.PublishIntervalSeconds <= 0)
             config.General.PublishIntervalSeconds = 1.0;
 
+        // In memory the password is plain text, in the file it is encrypted.
+        // One found in plain text is encrypted in the file right away.
+        var stored = config.Mqtt.Password ?? "";
+        config.Mqtt.Password = PasswordProtection.Decrypt(stored);
+        if (stored.Length > 0 && !PasswordProtection.IsEncrypted(stored))
+        {
+            try { Save(path, config); }
+            catch (Exception ex) { AppLog.Write($"[error] encrypting the MQTT password in config.json: {ex.Message}"); }
+        }
+
         return config;
     }
 
     // The one place that writes config.json — the UI must not serialize itself.
     public static void Save(string path, AppConfig config)
-        => WriteAtomic(path,
-            JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true }));
+    {
+        var json = JsonSerializer.SerializeToNode(config)!;
+        json["Mqtt"]!["Password"] = PasswordProtection.Encrypt(config.Mqtt.Password);
+        WriteAtomic(path, json.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    }
 
     // Crash-safe file write: write a temp file, then swap it in (atomic on
     // NTFS). A power loss or crash mid-write must never leave a truncated
@@ -52,6 +67,37 @@ static class ConfigLoader
         var tmp = path + ".tmp";
         File.WriteAllText(tmp, content);
         File.Move(tmp, path, overwrite: true);
+    }
+}
+
+// Encrypts the MQTT password in config.json with Windows DPAPI, so only the
+// Windows account that runs the app can read it.
+static class PasswordProtection
+{
+    const string Prefix = "dpapi:";
+
+    public static bool IsEncrypted(string stored) => stored.StartsWith(Prefix, StringComparison.Ordinal);
+
+    public static string Encrypt(string password) => password.Length == 0
+        ? ""
+        : Prefix + Convert.ToBase64String(ProtectedData.Protect(
+            Encoding.UTF8.GetBytes(password), null, DataProtectionScope.CurrentUser));
+
+    // Text without the prefix is returned unchanged. Returns "" when the value
+    // was encrypted by another Windows account or is damaged.
+    public static string Decrypt(string stored)
+    {
+        if (!IsEncrypted(stored)) return stored;
+        try
+        {
+            return Encoding.UTF8.GetString(ProtectedData.Unprotect(
+                Convert.FromBase64String(stored[Prefix.Length..]), null, DataProtectionScope.CurrentUser));
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException)
+        {
+            AppLog.Write("[error] The stored MQTT password cannot be decrypted with this Windows account. Enter it again on the Outputs page.");
+            return "";
+        }
     }
 }
 
@@ -164,4 +210,7 @@ sealed class SensorConfig
     public bool Battery { get; set; } = true;
     public bool NetworkUpload { get; set; } = true;
     public bool NetworkDownload { get; set; } = true;
+    // IP and MAC address of the adapters. Off also removes the MAC address
+    // from the Home Assistant device.
+    public bool NetworkAddresses { get; set; } = true;
 }

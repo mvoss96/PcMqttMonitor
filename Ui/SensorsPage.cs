@@ -66,6 +66,7 @@ sealed class SensorsPage : UserControl
         Group(L.T.CardNetwork);
         Add(L.T.SensorUpload,   s.NetworkUpload,   (c, v) => c.NetworkUpload = v);
         Add(L.T.SensorDownload, s.NetworkDownload, (c, v) => c.NetworkDownload = v);
+        Add(L.T.SensorAddresses, s.NetworkAddresses, (c, v) => c.NetworkAddresses = v);
 
         // One box per detected channel: "Fan #2 · 861 RPM", kept live by
         // RefreshFanRpm. Enabled fans are published even at 0 RPM.

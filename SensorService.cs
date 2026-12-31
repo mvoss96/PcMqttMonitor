@@ -247,6 +247,7 @@ sealed class SensorService : IDisposable
             {
                 if (!_config.NetworkUpload)   a.UploadKbps = null;
                 if (!_config.NetworkDownload) a.DownloadKbps = null;
+                if (!_config.NetworkAddresses) a.IpAddress = a.Mac = null;
             }
 
         var fans = CollectFanMetrics();

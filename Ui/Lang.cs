@@ -129,6 +129,7 @@ sealed class Lang
     public string SensorTotal      { get; init; } = "Total";
     public string SensorUpload     { get; init; } = "Upload";
     public string SensorDownload   { get; init; } = "Download";
+    public string SensorAddresses  { get; init; } = "IP and MAC address";
     public string SensorBoard      { get; init; } = "Motherboard";
     public string SensorDrives     { get; init; } = "Drives";
     public string SensorUptime     { get; init; } = "Uptime";
@@ -268,6 +269,7 @@ sealed class Lang
         SensorMemTotal   = "VRAM gesamt",
         SensorUsed       = "Belegt",
         SensorTotal      = "Gesamt",
+        SensorAddresses  = "IP- und MAC-Adresse",
         SensorBoard      = "Mainboard",
         SensorDrives     = "Laufwerke",
         SensorUptime     = "Laufzeit",
